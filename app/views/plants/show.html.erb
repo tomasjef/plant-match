@@ -10,6 +10,9 @@
       <div class="position-relative">
         <%= plant_image @plant, css_class: "detail-image", image_url: @plant.api_image_url.presence || @plant.image_url %>
       </div>
+      <% if @plant.api_data["photo_credit"].present? %>
+        <p class="photo-credit">Photo <%= @plant.api_data["photo_credit"] %>, via iNaturalist</p>
+      <% end %>
 
       <div class="mt-3">
         <%= render "plants/plant_tags", plant: @plant %>

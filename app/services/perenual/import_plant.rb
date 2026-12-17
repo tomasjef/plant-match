@@ -8,6 +8,7 @@ module Perenual
       find_plant.tap do |plant|
         assign_api_fields(plant)
         assign_matching_fields(plant)
+        assign_photo(plant)
         plant.save!
       end
     end
@@ -26,8 +27,6 @@ module Perenual
       plant.name = plant_name
       plant.scientific_name = scientific_name if scientific_name.present?
       plant.description = description if description.present?
-      plant.image_url = display_image_url if display_image_url.present?
-      plant.api_image_url = original_image_url if original_image_url.present?
       plant.api_data = plant.api_data.merge(data)
       plant.synced_at = Time.current
     end
@@ -38,6 +37,23 @@ module Perenual
       plant.care_level = map_care_level(care_level_data) if care_level_data.present? || plant.care_level.blank?
       plant.indoor_outdoor = "indoor"
       plant.pet_safe = !truthy?(data["poisonous_to_pets"]) if data.key?("poisonous_to_pets") || plant.pet_safe.nil?
+    end
+
+    # Plants with a lasting photo keep it; the rest get one when they can, or
+    # Perenual's own photo, which only lasts a day
+    def assign_photo(plant)
+      return if PlantPhoto.lasting?(plant.image_url)
+
+      photo = PlantPhoto.new(plant).call(original_image_url) if Rails.configuration.x.plant_photos
+
+      if photo
+        plant.image_url = photo[:url]
+        plant.api_image_url = nil
+        plant.api_data["photo_credit"] = photo[:credit]
+      else
+        plant.image_url = display_image_url if display_image_url.present?
+        plant.api_image_url = original_image_url if original_image_url.present?
+      end
     end
 
     def perenual_id

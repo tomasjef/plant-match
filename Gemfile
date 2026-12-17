@@ -50,6 +50,7 @@ gem "sassc-rails"
 gem "devise"
 
 gem "ruby_llm", "~> 1.15.0"
+gem "cloudinary", "~> 2.4"
 
 group :development, :test do
   gem "dotenv-rails"
